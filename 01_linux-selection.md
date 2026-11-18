@@ -74,8 +74,6 @@ AlmaLinuxはRHELとの互換性を重視したディストリビューション�
 
 ## 参考資料
 
-### Linuxの選定・特徴
-
 - Red Hat：https://www.redhat.com/ja/topics/linux/whats-the-best-linux-distro-for-you
 - Linux Server Distributions：https://www.stephane-robert.info/en/docs/linux/fundamentals/discover-linux/server-distributions/
 
