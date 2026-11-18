@@ -27,13 +27,6 @@ Linuxを動作させるホスト環境として、以下のMacBookを使用す�
 | アーキテクチャ | arm64 |
 | ストレージ空き容量 | 171 GiB |
 
-確認コマンド：
-
-- `sw_vers`：macOSのバージョン確認
-- `system_profiler SPHardwareDataType`：ハードウェア情報の確認
-- `uname -m`：CPUアーキテクチャの確認
-- `df -h /`：ストレージ容量の確認
-
 ### 2. 候補OSの特徴
 
 #### AlmaLinux
