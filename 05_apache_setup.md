@@ -168,22 +168,22 @@ Apache HTTP Serverをインストールし、Webページを表示できる環�
 
 ## 参考資料
 
-### 1. Red Hat公式資料（基本手順）
+### 1. Red Hat公式資料
 
 - Red Hat Enterprise Linux 10 - Apache HTTP Webサーバーの設定
   https://docs.redhat.com/ja/documentation/red_hat_enterprise_linux/10/html/deploying_web_servers_and_reverse_proxies/setting-up-the-apache-http-web-server
 
-### 2. Apache公式資料（追加確認）
+### 2. Apache公式資料
 
 - Apache HTTP Server 2.4 - httpdコマンドのマニュアル
   https://httpd.apache.org/docs/2.4/programs/httpd.html
 
-### 3. curl公式資料（追加確認）
+### 3. curl公式資料
 
 - curl - コマンドラインオプションのマニュアル
   https://curl.se/docs/manpage.html
 
-### 4. Linux公式マニュアル（追加確認）
+### 4. Linux公式マニュアル
 
 - Linux man-pages - pingコマンドのマニュアル
   https://man7.org/linux/man-pages/man8/ping.8.html
