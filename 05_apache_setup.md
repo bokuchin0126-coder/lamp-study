@@ -159,8 +159,8 @@ Apache HTTP Serverをインストールし、Webページを表示できる環�
 
 #### 確認結果
 
-- `yuto-hbtask.local` では「Welcome to Yuto Web Site!」が表示された。
-- `yuto2-hbtask.local` では「Welcome to Yuto2 Web Site!」が表示された。
+- `yuto-hbtask.local` では「こんにちは。ありがとう。」が表示された。
+- `yuto2-hbtask.local` では「ありがとう。こんにちは。」が表示された。
 - 2つのホスト名で異なるWebページが表示されることを確認した。
 - Linux側からの `curl` による確認でも、2つ目のVirtualHostから正しいHTMLが返されることを確認した。
 - Mac側からの `curl -v` によるHTTP接続でも、HTTP 200 OKと正しいHTMLが返されることを確認した。
