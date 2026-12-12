@@ -1,5 +1,5 @@
 
-# 08. PHP Setup
+# 06. PHP Setup
 
 ## 目的
 
