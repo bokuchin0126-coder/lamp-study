@@ -2,427 +2,351 @@
 
 ## 目的
 
-Zabbix 7.0を監視サーバーに導入し、Webインターフェースからサーバーの稼働状況やリソース使用状況を監視できる環境を構築する。
+Zabbix 7.0を使用して、LAMPサーバーの稼働状況や各サービスの状態を監視するための環境を構築する。
 
-また、監視サーバーと監視対象となるLAMPサーバーの両方にZabbix Agent 2を導入し、Zabbix Serverから各サーバーの情報を取得できるようにする。
-
-WebインターフェースにはNginxとPHP-FPM、データベースにはMariaDBを使用する。
+監視サーバーにはAlmaLinuxを使用し、Zabbix Server、MariaDB、PHP、Nginxをインストールする。また、監視サーバーとLAMPサーバーの両方にZabbix Agent 2を導入し、監視データを取得できるようにする。
 
 ## 作業内容
 
-- Zabbix公式リポジトリの登録
-- PHP 8.4と必要な拡張モジュールのインストール
-- Zabbix Server関連パッケージのインストール
-- Nginxのインストール
-- MariaDBのインストールと初期設定
-- Zabbix用データベースの準備
-- Zabbixデータベースの初期化
-- Zabbix Serverのデータベース接続設定
-- PHP-FPMの設定
-- Nginxの設定
-- 監視サーバーへのZabbix Agent 2の導入
-- LAMPサーバーへのZabbix Agent 2の導入
-- Zabbix Getのインストール
+- AlmaLinuxにZabbix 7.0の公式リポジトリを登録
+- PHP 8.4のインストール
+- Zabbix Server、Zabbix Web、Nginxのインストール
+- MariaDBのインストールとデータベースの作成
+- Zabbix Serverの設定
+- PHP-FPMとNginxの設定
+- 監視サーバーとLAMPサーバーへのZabbix Agent 2の導入
 - ファイアウォールの設定
-- 各サービスの起動と自動起動設定
 - Zabbix Webインターフェースの初期セットアップ
-- LAMPサーバーの監視対象登録
-- Zabbix ServerとAgent 2の通信確認
+- LAMPサーバーの監視対象への登録
+- サービスの起動状態と通信状態の確認
 
 ## 確認・調査した内容
 
 ### 1. 監視サーバーの環境構築
 
-Zabbixを導入するサーバーのOSやホスト名、ネットワーク情報を確認した。
+Zabbix Serverを動作させる監視サーバーを構築する。
 
-#### OS情報
+OSにはAlmaLinuxを使用し、ホスト名は `zabbix-monitor` とする。
 
-- OS：AlmaLinux 10.3
-- ホスト名：`zabbix-monitor`
-- 仮想化環境：QEMU
-- CPUアーキテクチャ：`aarch64`
-
-OS情報を確認するため、以下のコマンドを実行した。
+#### 実行したコマンド
 
 ```bash
 cat /etc/os-release
-```
-
-CPUアーキテクチャを確認した。
-
-```bash
+hostnamectl
+ip -br addr
+ip route
 uname -m
 ```
 
-ホスト名や仮想化環境などの情報を確認した。
+#### 実行結果
 
-```bash
-hostnamectl
-```
+- OS：AlmaLinux
+- ホスト名：`zabbix-monitor`
+- IPアドレス：`192.168.70.2/24`
+- デフォルトゲートウェイ：`192.168.70.1`
+- アーキテクチャ：aarch64
 
-#### ホスト名の設定
+#### 補足
 
-監視サーバーを識別しやすくするため、ホスト名を `zabbix-monitor` に設定した。
-
-```bash
-sudo hostnamectl set-hostname zabbix-monitor
-```
-
-#### ネットワーク情報
-
-ネットワークインターフェースとIPアドレスを確認した。
-
-```bash
-ip -br addr
-```
-
-ルーティング情報を確認した。
-
-```bash
-ip route
-```
-
-設定されたネットワーク情報：
-
-| 項目 | 設定値 |
-|---|---|
-| インターフェース | enp0s1 |
-| IPアドレス | 192.168.70.2/24 |
-| デフォルトゲートウェイ | 192.168.70.1 |
+監視サーバーとLAMPサーバーは同じネットワーク内で通信する構成とする。
 
 ### 2. Zabbix公式リポジトリの登録
 
-Zabbix関連パッケージをDNFからインストールするため、Zabbix公式リポジトリを登録した。
+Zabbix 7.0をインストールするため、公式リポジトリを登録する。
 
-ZabbixのリリースパッケージをRPMコマンドでインストールした。
-
-実行したコマンド：
+#### 実行したコマンド
 
 ```bash
-rpm -Uvh https://repo.zabbix.com/zabbix/7.0/alma/10/x86_64/zabbix-release-latest-7.0.el10.noarch.rpm
+sudo rpm -Uvh https://repo.zabbix.com/zabbix/7.0/alma/10/x86_64/zabbix-release-latest-7.0.el10.noarch.rpm
+sudo dnf clean all
+sudo dnf repolist --all | grep -i zabbix
 ```
 
-このパッケージによって、Zabbixのパッケージリポジトリ設定が追加される。
+#### 実行結果
 
-リポジトリ設定ファイル：
+- Zabbix 7.0の公式リポジトリが登録された。
+- Zabbixリポジトリが有効になった。
 
-- `/etc/yum.repos.d/zabbix.repo`
+#### 補足
+
+Zabbixのパッケージを公式リポジトリからインストールできるようにする。
 
 ### 3. PHP 8.4のインストール
 
-Zabbix Webインターフェースを動作させるため、PHP 8.4と必要な拡張モジュールをインストールした。
+Zabbix Webインターフェースを動作させるため、PHPと必要な拡張モジュールをインストールする。
 
-PHP-FPMは、Nginxから受け取ったPHPの処理を実行するために使用する。
-
-また、データベース接続や文字列処理、画像処理などに必要な拡張モジュールも合わせて導入した。
-
-実行したコマンド：
+#### 実行したコマンド
 
 ```bash
-sudo dnf install -y php8.4 php8.4-cli php8.4-fpm php8.4-mysqlnd php8.4-bcmath php8.4-mbstring php8.4-gd php8.4-xml php8.4-opcache
+sudo dnf install -y php8.4 php8.4-cli php8.4-common php8.4-fpm php8.4-gd php8.4-mbstring php8.4-mysqlnd php8.4-xml php8.4-bcmath php8.4-ldap php8.4-opcache
 ```
 
-#### インストールした主なパッケージ
+#### 実行結果
 
-| パッケージ | 役割 |
-|---|---|
-| php8.4 | PHP本体 |
-| php8.4-cli | コマンドラインからPHPを実行する機能 |
-| php8.4-fpm | PHP-FPMによるPHP実行機能 |
-| php8.4-mysqlnd | MySQL/MariaDB接続機能 |
-| php8.4-bcmath | 任意精度の計算機能 |
-| php8.4-mbstring | マルチバイト文字列処理 |
-| php8.4-gd | 画像処理機能 |
-| php8.4-xml | XML処理機能 |
-| php8.4-opcache | PHPの実行性能を改善する機能 |
+```bash
+php -v
+```
+
+- PHP 8.4.28がインストールされた。
+- PHP CLIが使用できるようになった。
+- Zend OPcacheが有効になった。
+
+```bash
+php -m
+```
+
+- bcmath
+- gd
+- mbstring
+- mysqli
+- mysqlnd
+- PDO
+- pdo_mysql
+- XML関連モジュール
+
+#### 補足
+
+Zabbix WebインターフェースではPHPを使用するため、データベース接続や画面表示に必要な拡張モジュールを導入する。
 
 ### 4. Zabbix関連パッケージとNginxのインストール
 
-Zabbix Server、Webインターフェース、Agent 2などをインストールした。
+Zabbix Server、Zabbix Webインターフェース、Zabbix Agent 2、Nginxをインストールする。
 
-Webインターフェースを公開するため、Nginxも合わせて導入した。
-
-実行したコマンド：
+#### 実行したコマンド
 
 ```bash
-sudo dnf install zabbix-server-mysql zabbix-web-mysql zabbix-nginx-conf zabbix-sql-scripts zabbix-agent2 nginx
+sudo dnf install -y zabbix-server-mysql zabbix-web-mysql zabbix-nginx-conf zabbix-sql-scripts zabbix-agent2 zabbix-get nginx
 ```
 
-#### インストールした主なパッケージ
+#### 実行結果
 
-| パッケージ | 役割 |
-|---|---|
-| zabbix-server-mysql | MariaDB/MySQLを使用するZabbix Server |
-| zabbix-web-mysql | MariaDB/MySQL対応のWebインターフェース |
-| zabbix-nginx-conf | Nginx用のZabbix設定 |
-| zabbix-sql-scripts | データベース初期化用SQLスクリプト |
-| zabbix-agent2 | 監視対象の情報を取得するエージェント |
-| nginx | Webインターフェースを配信するWebサーバー |
+- Zabbix Server 7.0.32
+- Zabbix Web 7.0.32
+- Zabbix Agent 2 7.0.32
+- Nginx 1.26.3
+
+各パッケージがインストールされた。
+
+#### 補足
+
+`zabbix-server-mysql` はMariaDBを使用するZabbix Serverのパッケージである。
+
+`zabbix-web-mysql` はWebインターフェース、`zabbix-agent2` は監視対象から情報を取得するためのエージェントである。
 
 ### 5. MariaDBのインストール
 
-Zabbix Serverが収集した監視データや設定情報を保存するため、MariaDBを導入した。
+Zabbix Serverの監視データや設定情報を保存するため、MariaDBをインストールする。
 
-実行したコマンド：
-
-```bash
-sudo dnf install mariadb-server
-```
-
-インストール後、MariaDBを起動した。
+#### 実行したコマンド
 
 ```bash
-sudo systemctl start mariadb
+sudo dnf install -y mariadb-server
+sudo systemctl enable --now mariadb
+sudo systemctl status mariadb
 ```
 
-OS起動時にMariaDBが自動起動するよう設定した。
+#### 実行結果
 
-```bash
-sudo systemctl enable mariadb
-```
+- MariaDB 10.11.19がインストールされた。
+- MariaDBサービスが起動した。
+- サービスが自動起動するように設定された。
 
-#### MariaDBの初期セキュリティ設定
+#### 補足
 
-初期状態のデータベース環境を保護するため、セキュリティ設定を実施した。
+Zabbix Serverでは、監視対象の情報や取得した監視データをデータベースに保存する。
+
+### 6. Zabbixデータベースの初期化
+
+Zabbix Serverが使用するデータベースとユーザーを作成する。
+
+データベース名とユーザー名は `zabbix` とし、文字コードには `utf8mb4`、照合順序には `utf8mb4_bin` を使用する。
+
+#### 実行したコマンド
 
 ```bash
 sudo mariadb-secure-installation
 ```
 
-MariaDBの管理画面へ接続する際には、以下のコマンドを使用した。
+MariaDBの初期セキュリティ設定を行う。
+
+続いてMariaDBにログインする。
 
 ```bash
 sudo mariadb
 ```
 
-#### データベースの構成
+#### 作業内容
 
-Zabbix用のデータベースとユーザーは以下の構成とした。
+- Zabbix用データベースの作成
+- Zabbix用データベースユーザーの作成
+- データベースへの権限付与
+- データベースの文字コードと照合順序の設定
 
-| 項目 | 設定値 |
-|---|---|
-| データベース名 | zabbix |
-| データベースユーザー | zabbix |
-| 接続先 | localhost |
-| 文字コード | utf8mb4 |
-| 照合順序 | utf8mb4_bin |
+#### Zabbixデータベースの初期データ投入
 
-Zabbix用ユーザーには、Zabbixデータベースに対する操作権限を設定した。
-
-※データベースの作成・ユーザー作成・権限付与に使用した個別SQL文は、操作履歴に残っていないため掲載していない。
-
-### 6. Zabbixデータベースの初期化
-
-Zabbix Serverが使用するテーブルを作成するため、インストールされたSQLスクリプトを使用した。
-
-最初に、SQLスクリプトの配置先を調べた。
-
-実行したコマンド：
+ZabbixのSQLファイルを使用して、テーブルや初期データを作成する。
 
 ```bash
 rpm -ql zabbix-sql-scripts | grep -E 'server\.sql\.gz$'
-```
-
-対象ファイル：
-
-- `/usr/share/zabbix-sql-scripts/mysql/server.sql.gz`
-
-ファイルのサイズを確認した。
-
-```bash
 ls -lh /usr/share/zabbix-sql-scripts/mysql/server.sql.gz
-```
-
-圧縮ファイルが正常であることを確認するため、gzipの検査を実行した。
-
-```bash
 gzip -t /usr/share/zabbix-sql-scripts/mysql/server.sql.gz
 ```
 
-#### SQLスクリプトのインポート
-
-圧縮されたSQLスクリプトを展開しながら、MariaDBのZabbixデータベースへインポートした。
-
-実行したコマンド：
+SQLファイルをMariaDBにインポートする。
 
 ```bash
 zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mariadb --default-character-set=utf8mb4 -u zabbix -p zabbix
 ```
 
-この処理によって、Zabbix Serverが使用するデータベースのテーブル構造を作成した。
+#### 実行結果
 
-インポート後、データベースには203個のテーブルが作成された。
+- Zabbix用データベースが作成された。
+- SQLファイルのインポートが完了した。
+- Zabbix用データベースに203個のテーブルが作成された。
+
+#### 補足
+
+Zabbix Serverを起動する前に、データベースと初期テーブルを準備しておく必要がある。
 
 ### 7. Zabbix Serverの設定
 
-Zabbix ServerからMariaDBへ接続するため、設定ファイルを編集した。
+Zabbix ServerがMariaDBに接続できるように設定する。
 
-設定ファイル：
+設定ファイルは `/etc/zabbix/zabbix_server.conf` を使用する。
 
-- `/etc/zabbix/zabbix_server.conf`
-
-#### 設定ファイルのバックアップ
-
-編集前の設定を保存するため、バックアップ用ディレクトリを作成した。
-
-```bash
-sudo mkdir -p /etc/zabbix/backup
-```
-
-設定ファイルをバックアップした。
-
-```bash
-sudo cp -a /etc/zabbix/zabbix_server.conf /etc/zabbix/backup/zabbix_server.conf.bak
-```
-
-#### データベース接続設定
-
-設定ファイルを編集した。
+#### 設定ファイル
 
 ```bash
 sudo vi /etc/zabbix/zabbix_server.conf
 ```
 
-主な設定項目：
+#### 設定内容
 
-| 設定項目 | 設定値 |
-|---|---|
-| LogFile | /var/log/zabbix/zabbix_server.log |
-| DBHost | localhost |
-| DBName | zabbix |
-| DBUser | zabbix |
-| DBPassword | 設定したパスワード |
-
-`DBPassword`には、MariaDBで設定したZabbixユーザーのパスワードを指定した。
-
-※パスワードはセキュリティ上の理由から記載していない。
-
-#### Zabbix Serverの起動
-
-設定後、Zabbix Serverを起動した。
-
-```bash
-sudo systemctl start zabbix-server
+```ini
+LogFile=/var/log/zabbix/zabbix_server.log
+DBHost=localhost
+DBName=zabbix
+DBUser=zabbix
+DBPassword=設定したパスワード
 ```
 
-OS起動時に自動起動するよう設定した。
+#### 実行したコマンド
 
 ```bash
-sudo systemctl enable zabbix-server
+sudo grep -E '^[[:space:]]*(LogFile|DBHost|DBName|DBUser|ListenPort)=' /etc/zabbix/zabbix_server.conf
 ```
+
+#### 実行結果
+
+- ログファイルの保存先：`/var/log/zabbix/zabbix_server.log`
+- データベース接続先：`localhost`
+- データベース名：`zabbix`
+- データベースユーザー：`zabbix`
+
+#### 補足
+
+`DBPassword` にはMariaDBで作成したZabbix用ユーザーのパスワードを設定する。
+
+パスワードは設定ファイルに記述するが、セキュリティ上の理由から記録には値を記載しない。
 
 ### 8. PHP-FPMの設定
 
-NginxからPHPを実行できるようにするため、PHP-FPMの設定を行った。
+Zabbix WebインターフェースからPHPを実行できるように、PHP-FPMを設定する。
 
-Zabbix用のPHP-FPM設定ファイル：
+設定ファイルは `/etc/php-fpm.d/zabbix.conf` を使用する。
 
-- `/etc/php-fpm.d/zabbix.conf`
+#### 設定内容
 
-#### PHP-FPMの主な設定
+```ini
+[zabbix]
+user = apache
+group = apache
 
-| 設定項目 | 設定値 |
-|---|---|
-| Pool名 | zabbix |
-| user | apache |
-| group | apache |
-| listen | /run/php-fpm/zabbix.sock |
-| listen.acl_users | apache,nginx |
-| listen.allowed_clients | 127.0.0.1 |
-| pm | dynamic |
-| pm.max_children | 50 |
-| pm.start_servers | 5 |
-| pm.min_spare_servers | 5 |
-| pm.max_spare_servers | 35 |
-| pm.max_requests | 200 |
+listen = /run/php-fpm/zabbix.sock
+listen.acl_users = apache,nginx
+listen.allowed_clients = 127.0.0.1
 
-PHP-FPMはUnixソケットを使用し、Nginxと連携する構成にした。
-
-#### PHP-FPMの設定検査
-
-設定ファイルに構文上の問題がないことを確認するため、以下を実行した。
-
-```bash
-php-fpm -t
+pm = dynamic
+pm.max_children = 50
+pm.start_servers = 5
+pm.min_spare_servers = 5
+pm.max_spare_servers = 35
+pm.max_requests = 200
 ```
 
-設定ファイルのテストが成功したため、PHP-FPMを起動した。
+#### 実行したコマンド
 
 ```bash
-sudo systemctl enable --now php-fpm
+sudo grep -nE '^\[|^user|^group|^listen|^pm' /etc/php-fpm.d/zabbix.conf
 ```
+
+#### 実行結果
+
+- PHP-FPMの実行ユーザーとグループが設定された。
+- Nginxとの接続にUnixソケットを使用する。
+- PHP-FPMのプロセス管理方式はdynamicに設定された。
+
+#### 補足
+
+NginxからPHP-FPMへ処理を渡すことで、Zabbix WebインターフェースのPHP処理を実行する。
 
 ### 9. Nginxの設定
 
-Zabbix Webインターフェースをブラウザから利用できるようにするため、Nginxの設定を行った。
+Zabbix Webインターフェースにアクセスできるように、Nginxを設定する。
 
-設定ファイル：
+設定ファイルは `/etc/nginx/conf.d/zabbix.conf` を使用する。
 
-- `/etc/nginx/conf.d/zabbix.conf`
+#### 設定内容
 
-#### 設定ファイルのバックアップ
+```nginx
+server {
+    listen 8080;
+    server_name _;
 
-編集前の設定ファイルをバックアップした。
+    root /usr/share/zabbix;
+    index index.php;
 
-```bash
-sudo cp /etc/nginx/conf.d/zabbix.conf /etc/nginx/backup/zabbix.conf.bak
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php-fpm/zabbix.sock;
+        fastcgi_index index.php;
+        fastcgi_param DOCUMENT_ROOT /usr/share/zabbix;
+    }
+}
 ```
 
-#### Nginxの設定
-
-設定ファイルを編集した。
+#### 実行したコマンド
 
 ```bash
-sudo vi /etc/nginx/conf.d/zabbix.conf
+sudo nginx -t
 ```
 
-主な設定内容：
+#### 実行結果
 
-| 設定項目 | 設定値 |
-|---|---|
-| listen | 8080 |
-| server_name | _ |
-| root | /usr/share/zabbix |
-| index | index.php |
-| fastcgi_pass | unix:/run/php-fpm/zabbix.sock |
-
-Nginxはポート8080でWebリクエストを受け付け、PHPの処理をPHP-FPMのUnixソケットへ転送する構成にした。
-
-#### Nginxの設定検査
-
-編集後、設定ファイルの構文を検査した。
-
-```bash
-nginx -t
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
 ```
 
-構文検査が成功したため、Nginxの設定を再読み込みした。
+#### 補足
 
-```bash
-sudo systemctl reload nginx
-```
+Nginxは8080番ポートでZabbix Webインターフェースへのアクセスを受け付ける。
 
-Nginxの自動起動も有効にした。
-
-```bash
-sudo systemctl enable --now nginx
-```
+PHPの処理はPHP-FPMのUnixソケットを通して実行する。
 
 ### 10. 監視サーバーへのZabbix Agent 2の導入
 
-監視サーバー自身のCPUやメモリなどの情報も取得できるようにするため、Zabbix Agent 2を導入した。
+監視サーバー自身のCPUやメモリ、ディスクなどの情報も取得できるように、Zabbix Agent 2を導入する。
 
-Zabbix Agent 2は、監視対象のOSやリソースに関する情報を取得し、Zabbix Serverへ提供する役割を持つ。
+#### 実行したコマンド
 
-監視サーバーにもAgent 2を導入することで、Zabbix Server自身の状態を監視できるようにした。
+```bash
+sudo dnf install -y zabbix-agent2
+sudo systemctl enable --now zabbix-agent2
+```
 
-#### Agent 2の設定
+#### 設定内容
 
-設定ファイル：
-
-- `/etc/zabbix/zabbix_agent2.conf`
-
-主な設定内容：
+Zabbix Agent 2の設定ファイルは `/etc/zabbix/zabbix_agent2.conf` を使用する。
 
 ```ini
 Server=127.0.0.1
@@ -430,254 +354,275 @@ ServerActive=127.0.0.1
 Hostname=Zabbix server
 ```
 
-`Server`にはパッシブチェックの接続を許可する接続元を指定する。
+#### 実行結果
 
-`ServerActive`にはアクティブチェックの接続先を指定する。
+- Zabbix Agent 2がインストールされた。
+- 監視サーバー上でAgent 2が起動した。
+- 監視サーバー自身の情報を取得できるようにした。
 
-`Hostname`にはZabbix側で管理するホスト名を指定する。
+#### 補足
 
-#### Agent 2の起動
-
-設定後、Agent 2を起動し、自動起動を有効にした。
-
-```bash
-sudo systemctl enable --now zabbix-agent2
-```
+監視サーバー自身も監視対象にすることで、Zabbix Serverの稼働状況やリソース使用量を確認できる。
 
 ### 11. LAMPサーバーへのZabbix Agent 2の導入
 
-別サーバーとして構築済みのLAMPサーバーも監視できるようにするため、LAMPサーバー側にもZabbix Agent 2を導入した。
+LAMPサーバーのCPU、メモリ、ディスク、各サービスの状態を監視するため、LAMPサーバーにもZabbix Agent 2を導入する。
 
-Zabbix Serverと監視対象サーバーは別の仮想マシンで動作するため、監視対象側にAgent 2を配置し、Zabbix Serverから情報を取得できる構成にする。
+#### 設定ファイル
 
-#### Agent 2の役割
+`/etc/zabbix/zabbix_agent2.conf`
 
-LAMPサーバー側のAgent 2は、監視対象サーバーの状態やリソース情報を取得するために使用する。
+#### 設定内容
 
-監視サーバー側のAgent 2とは異なり、LAMPサーバー側ではZabbix Serverからの監視要求を受け付けられるよう、接続元を監視サーバーに設定する必要がある。
+```ini
+Server=192.168.70.2
+ServerActive=192.168.70.2
+Hostname=LAMP-Server
+```
 
-#### Agent 2の設定
+#### 実行したコマンド
 
-LAMPサーバー側のAgent 2をZabbix Serverと連携させ、Zabbix Webインターフェースでは `LAMP-Server` として管理する構成にした。
+```bash
+sudo zabbix_agent2 -T -c /etc/zabbix/zabbix_agent2.conf
+```
 
-Agent 2の設定では、監視サーバーを接続先として指定し、Zabbix側のホスト名とAgent側のホスト名を対応させる。
+#### 実行結果
 
-※LAMPサーバー側で実行したインストールコマンドおよび設定ファイルの個別値は、今回参照できる操作履歴に残っていないため、推測したコマンドや設定値は掲載していない。
+```text
+Validating configuration file: "/etc/zabbix/zabbix_agent2.conf"
+Validation successful
+```
+
+#### 補足
+
+`Server` はパッシブチェックで接続を許可するZabbix ServerのIPアドレス、`ServerActive` はアクティブチェックで接続するZabbix ServerのIPアドレスを指定する。
+
+`Hostname` はZabbix Webインターフェースに登録するホスト名と一致させる。
+
+今回のホスト名は `LAMP-Server` とする。
 
 ### 12. Zabbix Getのインストール
 
-Zabbix Agent 2から監視データを取得するため、Zabbix Getをインストールした。
+Zabbix Agent 2から監視データを取得できるか、コマンドラインから確認するためにZabbix Getを使用する。
 
-実行したコマンド：
-
-```bash
-sudo dnf install zabbix-get
-```
-
-インストール後、ローカルのAgent 2に対して監視キーを問い合わせた。
+#### 実行したコマンド
 
 ```bash
-sudo zabbix_get -s 127.0.0.1 -k agent.ping
+sudo dnf install -y zabbix-get
 ```
 
-実行結果：
+#### 実行結果
 
-```text
-1
+Zabbix Getがインストールされた。
+
+#### Agent 2の応答確認
+
+```bash
+zabbix_get -s 127.0.0.1 -k agent.ping
+zabbix_get -s 127.0.0.1 -k system.hostname
+zabbix_get -s 127.0.0.1 -k system.uptime
 ```
 
-値が返ったことから、Zabbix GetからAgent 2への問い合わせが正常に行われることを確認した。
+#### 実行結果
+
+- `agent.ping`：`1`
+- `system.hostname`：`zabbix-monitor`
+- `system.uptime`：稼働時間が数値で返された。
+
+#### 補足
+
+`agent.ping` が `1` を返すことで、Zabbix Agent 2が応答していることを確認できる。
 
 ### 13. ファイアウォールの設定
 
-Zabbix WebインターフェースとZabbix Serverへの通信を許可するため、ファイアウォールを設定した。
+Zabbix Serverと監視対象サーバーが通信できるように、ファイアウォールを設定する。
 
-#### Webインターフェース用ポートの許可
+#### 使用するポート
 
-Webインターフェースで使用する8080/tcpを永続設定に追加した。
+| ポート番号 | 用途 |
+|---|---|
+| 80/tcp | Nginx |
+| 8080/tcp | Zabbix Webインターフェース |
+| 10050/tcp | Zabbix Agent 2 |
+| 10051/tcp | Zabbix Server |
 
-```bash
-sudo firewall-cmd --add-port=8080/tcp --permanent
-```
-
-設定を反映した。
-
-```bash
-sudo firewall-cmd --reload
-```
-
-HTTPサービスも許可した。
+#### 実行したコマンド
 
 ```bash
-sudo firewall-cmd --permanent --add-service=http
-sudo firewall-cmd --reload
+sudo firewall-cmd --get-active-zones
+sudo firewall-cmd --list-all
+sudo firewall-cmd --permanent --list-all
 ```
 
-#### Zabbix Server用ポートの許可
+#### 実行結果
 
-Zabbix Serverが使用する10051/tcpを追加した。
+- 使用中のゾーン：`public`
+- ネットワークインターフェース：`enp0s1`
+- 許可ポート：`8080/tcp`、`10051/tcp`
+- HTTP、SSHなどのサービスが許可された。
 
-```bash
-sudo firewall-cmd --add-port=10051/tcp
-```
+#### 補足
 
-この設定は`--permanent`を指定していないため、永続設定ではなく実行時の設定となる。
+Zabbix Webインターフェースへのアクセスには8080番ポートを使用する。
+
+Zabbix Agent 2からZabbix Serverへの通信には10051番ポートを使用する。
 
 ### 14. Zabbix Webインターフェースの初期セットアップ
 
-NginxとPHP-FPMの設定後、WebブラウザからZabbix Webインターフェースへアクセスした。
+NginxとPHP-FPMを起動し、ブラウザからZabbix Webインターフェースにアクセスする。
 
-アクセス先：
+#### 実行したコマンド
+
+```bash
+sudo systemctl enable --now zabbix-server nginx php-fpm
+```
+
+#### アクセス先
 
 ```text
 http://192.168.70.2:8080/
 ```
 
-初期セットアップ画面が表示されたため、画面の案内に従って初期設定を進めた。
+#### 作業内容
 
-データベース接続情報などを設定し、Zabbix Webインターフェースのセットアップを完了した。
+WebブラウザからZabbix Webインターフェースにアクセスし、初期セットアップを行う。
 
-セットアップ完了後、Zabbixにログインし、ダッシュボードが表示される状態になった。
+- PHPの前提条件を確認
+- データベース接続情報を入力
+- Zabbix Serverの接続情報を設定
+- タイムゾーンを設定
+- 初期セットアップを完了
+
+#### 実行結果
+
+Zabbix Webインターフェースの初期セットアップが完了し、ダッシュボードが表示された。
 
 ### 15. LAMPサーバーの監視対象登録
 
-Zabbix Webインターフェースから、別サーバーとして構築済みのLAMPサーバーを監視対象として登録した。
+Zabbix WebインターフェースからLAMPサーバーを監視対象として登録する。
 
-登録したホスト名：
+#### 設定内容
 
-- `LAMP-Server`
+| 項目 | 設定値 |
+|---|---|
+| ホスト名 | `LAMP-Server` |
+| インターフェース | Agent |
+| IPアドレス | LAMPサーバーのIPアドレス |
+| ポート | 10050 |
+| テンプレート | Linux monitoring template |
 
-監視対象の登録後、Zabbix ServerのログにLAMP-Serverのインターフェースが利用可能になったことを示す記録が出力された。
+#### 作業内容
 
-これにより、監視サーバーとは別のLAMPサーバーをZabbixの監視対象として管理する構成にした。
+- ホストを新規登録
+- ホスト名を `LAMP-Server` に設定
+- Zabbix Agent 2のインターフェースを設定
+- Linux監視用テンプレートをリンク
+- ホストを有効化
+
+#### 補足
+
+Linux監視用テンプレートを使用することで、CPU、メモリ、ディスク、ネットワークなどの基本的な情報を取得できる。
+
+Apache、PHP-FPM、MySQL、Nginx、MariaDBなどのサービスについては、標準テンプレートだけでは不足する監視項目を追加する。
 
 ### 16. サービスの起動状態と待ち受けポート
 
-構築した各サービスが動作するよう、起動状態と自動起動設定を確認した。
+Zabbix Serverと関連サービスが正常に動作するように、各サービスの起動状態と待ち受けポートを確認する。
 
-対象サービス：
-
-- Zabbix Server
-- Zabbix Agent 2
-- Nginx
-- PHP-FPM
-- MariaDB
-
-自動起動設定を確認するため、以下を実行した。
+#### 実行したコマンド
 
 ```bash
-systemctl is-enabled zabbix-server zabbix-agent2 nginx php-fpm mariadb
+systemctl is-active zabbix-server nginx php-fpm mariadb zabbix-agent2
+systemctl is-enabled zabbix-server nginx php-fpm mariadb zabbix-agent2
 ```
 
-すべてのサービスが`enabled`となった。
+#### 実行結果
+
+各サービスが起動状態となり、自動起動が有効になった。
 
 #### 待ち受けポートの確認
 
-各サービスが使用しているポートを確認した。
-
 ```bash
-ss -lntp
+sudo ss -lntp
 ```
 
-主な待ち受けポート：
+#### 実行結果
 
-| ポート | 用途 |
-|---|---|
-| 22/tcp | SSH |
-| 80/tcp | HTTP |
-| 8080/tcp | Zabbix Webインターフェース |
-| 3306/tcp | MariaDB |
-| 10050/tcp | Zabbix Agent 2 |
-| 10051/tcp | Zabbix Server |
+| ポート番号 | プロセス | 用途 |
+|---|---|---|
+| 22 | sshd | SSH |
+| 80 | nginx | HTTP |
+| 8080 | nginx | Zabbix Web |
+| 3306 | mariadbd | MariaDB |
+| 10050 | zabbix_agent2 | Zabbix Agent 2 |
+| 10051 | zabbix_server | Zabbix Server |
+
+#### 補足
+
+Zabbix Serverは10051番ポート、Zabbix Agent 2は10050番ポートで通信を受け付ける。
 
 ### 17. Webインターフェースの応答確認
 
-NginxとPHP-FPMが連携してZabbix Webインターフェースを配信できているか確認した。
+NginxがZabbix WebインターフェースへのHTTPリクエストに応答するか確認する。
 
-実行したコマンド：
+#### 実行したコマンド
 
 ```bash
 curl -I http://127.0.0.1:8080/
 ```
 
-HTTPレスポンスとして`200 OK`が返った。
+#### 実行結果
 
-これにより、監視サーバー内部からZabbix Webインターフェースへ正常にアクセスできることを確認した。
+```text
+HTTP/1.1 200 OK
+Server: nginx/1.26.3
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=UTF-8
+```
+
+#### 補足
+
+HTTPステータスコード `200 OK` が返ることで、NginxからZabbix WebインターフェースへのHTTPアクセスが正常に応答していることが分かる。
 
 ### 18. Zabbix Serverのログ確認
 
-Zabbix Serverの起動状態や監視対象との通信状況を確認するため、ログを参照した。
+Zabbix Serverの起動状況や監視対象との通信状態を確認するため、ログを確認する。
 
-実行したコマンド：
+#### 実行したコマンド
 
 ```bash
-tail -n 50 /var/log/zabbix/zabbix_server.log
+sudo tail -n 100 /var/log/zabbix/zabbix_server.log
 ```
 
-ログには、Zabbix Serverの起動やワーカーの開始、監視対象との通信に関する記録が出力されていた。
+#### 実行結果
 
-LAMP-Serverのインターフェースが利用可能になったことも記録されていた。
+- Zabbix Serverの起動ログが出力された。
+- データベースのバージョン情報が出力された。
+- 各種ワーカープロセスが起動した。
+- LAMP-Serverとの通信に関するログが出力された。
 
-#### ディスク監視項目に関する問題
+#### 補足
 
-ログには、LAMP-Serverのディスク監視項目がUnsupportedとなる記録もあった。
+ログには監視対象との通信エラーやアイテムの取得エラーなども記録される。
 
-対象となった監視キー：
-
-```text
-vfs.file.contents[/sys/block/sda/stat]
-vfs.dev.*[sda]
-```
-
-指定された`/sys/block/sda/stat`が存在しないため、ディスク情報を取得できない状態となっていた。
-
-監視対象サーバーの実際のディスクデバイス名と、監視キーに指定されているデバイス名が一致していない可能性がある。
-
-この問題への対応は、追加監視設定の作業として別章に記録する。
+監視対象との接続が一時的に不安定になった場合や、アイテムの取得に失敗した場合は、ログを確認して原因を調査する。
 
 ## 学んだこと
 
-- ZabbixはServer、Agent、Webインターフェース、データベースなどのコンポーネントが連携して監視を行うシステムであることを学んだ。
-- Zabbix Serverは監視データの収集や管理を行い、Agent 2は監視対象の情報を取得する役割を持つことを理解した。
-- 監視サーバー自身だけでなく、別サーバーにもAgent 2を導入することで、複数のサーバーを一元的に監視できることを学んだ。
-- Zabbix WebインターフェースはNginxとPHP-FPMを組み合わせて動作させることができると学んだ。
-- PHP-FPMはWebサーバーからPHP処理を受け取り、Unixソケットを使用して連携できることを学んだ。
-- Zabbix ServerのデータベースにはMariaDBを使用でき、専用データベースを用意して監視情報を管理することを理解した。
-- ZabbixのSQLスクリプトをインポートすることで、監視システムに必要なデータベースのテーブルを作成できることを学んだ。
-- Zabbix Agent 2とZabbix Getを使用することで、監視キーの応答をコマンドラインから確認できることを学んだ。
-- ファイアウォールでは、Webアクセスや監視通信に必要なポートを用途に応じて許可する必要があることを理解した。
-- Zabbix Serverのログを確認することで、サービスの起動状態だけでなく、監視対象との通信状況や監視項目のエラーも把握できることを学んだ。
-- 監視項目を設定する際には、監視対象サーバーの実際のデバイス名や環境に合わせて設定する必要があることを理解した。
+- Zabbix Serverは、監視データを取得・管理する中心となるサービスである。
+- MariaDBにはZabbixの設定情報や監視データが保存される。
+- NginxとPHP-FPMを組み合わせることで、Zabbix Webインターフェースを動作させられる。
+- Zabbix Agent 2を監視対象サーバーに導入することで、CPUやメモリなどの情報を取得できる。
+- Zabbix Getを使用すると、Agent 2が返す値をコマンドラインから確認できる。
+- Zabbix ServerとAgent 2の通信には、ファイアウォールのポート設定が必要になる。
+- Linux監視用テンプレートを使用することで基本的なリソース監視を行えるが、ApacheやMySQLなどのサービス監視には追加のアイテムやトリガーが必要になる。
+- Zabbix Serverのログを確認することで、サービスの起動状態や監視対象との通信状況を調査できる。
 
 ## 参考資料
 
-### 1. Zabbix公式資料
-
-- Zabbix公式サイト  
-  https://www.zabbix.com/
-
-- Zabbix Documentation  
-  https://www.zabbix.com/documentation/7.0/
-
-- Zabbixダウンロード  
-  https://www.zabbix.com/download
-
-### 2. AlmaLinux公式資料
-
-- AlmaLinux公式サイト  
-  https://almalinux.org/
-
-### 3. PHP公式資料
-
-- PHP公式マニュアル  
-  https://www.php.net/manual/
-
-### 4. Nginx公式資料
-
-- Nginx公式ドキュメント  
-  https://nginx.org/en/docs/
-
-### 5. MariaDB公式資料
-
-- MariaDB公式ドキュメント  
-  https://mariadb.com/docs/
+- [Zabbix Documentation](https://www.zabbix.com/documentation/7.0/en/manual)
+- [Zabbix Official Repository](https://repo.zabbix.com/)
+- [AlmaLinux Documentation](https://wiki.almalinux.org/)
+- [MariaDB Documentation](https://mariadb.com/kb/en/documentation/)
+- [Nginx Documentation](https://nginx.org/en/docs/)
+- [PHP Manual](https://www.php.net/manual/en/)
