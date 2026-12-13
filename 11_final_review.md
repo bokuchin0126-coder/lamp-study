@@ -636,3 +636,66 @@ Zabbix Serverログに記録された一時的なAgent通信エラーや、今�
 今回のプロジェクトを通じて、Linuxサーバーの構築・運用だけでなく、監視設定、ログ調査、アクセス権限管理、ネットワークトラブルシューティング、シェルスクリプトによる作業自動化についても学習できた。
 
 以上をもって、本プロジェクトの構築および基本的な監視動作の確認を完了とする。
+
+## 参考資料
+
+1. Zabbix公式資料
+
+   - Zabbix 7.0 Documentation
+     https://www.zabbix.com/documentation/7.0/en/manual
+
+   - Zabbix agent
+     https://www.zabbix.com/documentation/7.0/en/manual/config/items/itemtypes/zabbix_agent
+
+   - Active checks
+     https://www.zabbix.com/documentation/7.0/en/manual/appendix/items/activepassive
+
+   - Web monitoring
+     https://www.zabbix.com/documentation/7.0/en/manual/web_monitoring
+
+   - Log file monitoring
+     https://www.zabbix.com/documentation/7.0/en/manual/config/items/itemtypes/zabbix_agent/log_items
+
+   - Media types
+     https://www.zabbix.com/documentation/7.0/en/manual/config/notifications/media
+
+   - Trigger actions
+     https://www.zabbix.com/documentation/7.0/en/manual/config/notifications/action
+
+   - Problem and recovery events
+     https://www.zabbix.com/documentation/7.0/en/manual/config/events
+
+2. systemd関連資料
+
+   - systemd.unit
+     https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html
+
+   - systemctl
+     https://www.freedesktop.org/software/systemd/man/latest/systemctl.html
+
+3. AlmaLinux・firewalld関連資料
+
+   - AlmaLinux公式サイト
+     https://almalinux.org/
+
+   - firewalld公式ドキュメント
+     https://firewalld.org/documentation/
+
+   - firewalld Rich Language
+     https://firewalld.org/documentation/man-pages/firewalld.richlanguage.html
+
+4. Linux・ACL関連資料
+
+   - Access Control Lists (ACL)
+     https://man7.org/linux/man-pages/man5/acl.5.html
+
+   - setfacl
+     https://www.man7.org/linux/man-pages/man1/setfacl.1.html
+
+5. Googleアカウント関連資料
+
+   - Google Account Help
+     https://support.google.com/accounts/
+
+   - App passwords
+     https://support.google.com/accounts/answer/185833

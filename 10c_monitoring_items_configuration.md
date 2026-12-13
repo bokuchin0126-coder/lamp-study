@@ -331,12 +331,30 @@ Webページの応答、PHPの実行、データベースへの接続など、�
 
 ## 参考資料
 
-- Zabbix 7.0 Documentation
-  - Zabbix agent
-  - Item
-  - Trigger
-  - Trigger expression
-  - Problem and recovery events
-- systemd documentation
-  - systemd.unit
-  - systemctl
+1. Zabbix公式資料
+
+   - Zabbix 7.0 Documentation
+     https://www.zabbix.com/documentation/7.0/en/manual
+
+   - Zabbix agent
+     https://www.zabbix.com/documentation/7.0/en/manual/config/items/itemtypes/zabbix_agent
+
+   - Item
+     https://www.zabbix.com/documentation/7.0/en/manual/config/items
+
+   - Trigger
+     https://www.zabbix.com/documentation/7.0/en/manual/config/triggers
+
+   - Trigger expression
+     https://www.zabbix.com/documentation/7.0/en/manual/config/triggers/expression
+
+   - Problem and recovery events
+     https://www.zabbix.com/documentation/7.0/en/manual/config/events
+
+2. systemd関連資料
+
+   - systemd.unit
+     https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html
+
+   - systemctl
+     https://www.freedesktop.org/software/systemd/man/latest/systemctl.html

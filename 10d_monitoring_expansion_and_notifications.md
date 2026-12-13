@@ -747,18 +747,55 @@ SeverityはWarningとなり、MariaDBのログ監視も正常に動作するこ�
 
 ## 参考資料
 
-- Zabbix 7.0 Documentation
-  - Web monitoring
-  - Zabbix agent
-  - Active checks
-  - Log monitoring
-  - Media types
-  - User media
-  - Trigger actions
-  - Problem and recovery events
-- systemd documentation
-  - systemctl
-- Linux documentation
-  - Access Control Lists (ACL)
-- Google Account Help
-  - App passwords
+1. Zabbix公式資料
+
+   - Zabbix 7.0 Documentation
+     https://www.zabbix.com/documentation/7.0/en/manual
+
+   - Web monitoring
+     https://www.zabbix.com/documentation/7.0/en/manual/web_monitoring
+
+   - Zabbix agent
+     https://www.zabbix.com/documentation/7.0/en/manual/config/items/itemtypes/zabbix_agent
+
+   - Active checks
+     https://www.zabbix.com/documentation/7.0/en/manual/appendix/items/activepassive
+
+   - Log file monitoring
+     https://www.zabbix.com/documentation/7.0/en/manual/config/items/itemtypes/zabbix_agent/log_items
+
+   - Media types
+     https://www.zabbix.com/documentation/7.0/en/manual/config/notifications/media
+
+   - User media
+     https://www.zabbix.com/documentation/7.0/en/manual/config/users_and_usergroups/user
+
+   - Trigger actions
+     https://www.zabbix.com/documentation/7.0/en/manual/config/notifications/action
+
+   - Trigger
+     https://www.zabbix.com/documentation/7.0/en/manual/config/triggers
+
+   - Problem and recovery events
+     https://www.zabbix.com/documentation/7.0/en/manual/config/events
+
+2. systemd関連資料
+
+   - systemctl
+     https://www.freedesktop.org/software/systemd/man/latest/systemctl.html
+
+3. Linux・ACL関連資料
+
+   - Access Control Lists (ACL)
+     https://man7.org/linux/man-pages/man5/acl.5.html
+
+   - setfacl
+     https://www.man7.org/linux/man-pages/man1/setfacl.1.html
+
+4. Googleアカウント関連資料
+
+   - Google Account Help
+     https://support.google.com/accounts/
+
+   - App passwords
+     https://support.google.com/accounts/answer/185833
